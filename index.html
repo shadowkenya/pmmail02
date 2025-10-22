@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Send Scholarship Emails</title>
+<style>
+    body {
+        font-family: "Poppins", Arial, sans-serif;
+        background: linear-gradient(135deg, #0078ff, #00c6ff);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+    }
+
+    form {
+        background: #fff;
+        padding: 25px 30px;
+        border-radius: 14px;
+        max-width: 380px;
+        width: 100%;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        position: relative;
+        animation: fadeIn 0.8s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+        text-align: center;
+        color: #0078ff;
+        margin-bottom: 20px;
+        font-size: 1.4rem;
+        font-weight: 700;
+    }
+
+    label {
+        display: block;
+        margin-top: 12px;
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+    }
+
+    input, select {
+        width: 100%;
+        padding: 9px 10px;
+        margin-top: 6px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 0.9rem;
+        transition: 0.3s;
+    }
+
+    input:focus, select:focus {
+        border-color: #0078ff;
+        box-shadow: 0 0 6px rgba(0,120,255,0.3);
+        outline: none;
+    }
+
+    button {
+        margin-top: 20px;
+        width: 100%;
+        padding: 10px;
+        background: linear-gradient(90deg, #0078ff, #00bfff);
+        color: white;
+        font-size: 1rem;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: linear-gradient(90deg, #005bbb, #0090cc);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,120,255,0.3);
+    }
+
+    .loader {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #0078ff;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        z-index: 10;
+    }
+
+    @keyframes spin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .success-popup {
+        display: none;
+        position: fixed;
+        top: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #28a745;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 6px;
+        font-weight: 600;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        animation: fadeIn 0.6s ease forwards;
+        z-index: 99;
+    }
+
+    @media (max-width: 480px) {
+        form {
+            padding: 20px 22px;
+            max-width: 90%;
+        }
+        h2 {
+            font-size: 1.2rem;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="success-popup" id="successPopup">✅ Email Sent Successfully!</div>
+
+<form id="scholarshipForm" method="post">
+    <div class="loader" id="loader"></div>
+    <h2>Send Scholarship Email</h2>
+
+    <label>Full Name</label>
+    <input type="text" name="fullname[]" id="fullname" placeholder="Student Full Name" required>
+
+    <label>Email</label>
+    <input type="email" name="email[]" placeholder="Student Email Address" required>
+
+    <label>School / Program</label>
+    <input type="text" name="school[]" placeholder="School or Program" required>
+
+    <label>Intake</label>
+    <select name="intake[]" required>
+        <option value="">-- Select Intake --</option>
+        <option value="January 2026">January 2026</option>
+        <option value="May 2026">May 2026</option>
+        <option value="September 2026">September 2026</option>
+    </select>
+
+    <label>Admission NO</label>
+    <input type="text" name="admission_number[]" id="admission_number" readonly required>
+
+    <label>Amount (USD)</label>
+    <select name="amount[]" required>
+        <option value="">-- Select Amount --</option>
+        <option value="$2000">$2,000</option>
+        <option value="$5000">$5,000</option>
+        <option value="$8000">$8,000</option>
+        <option value="$12000">$12,000</option>
+        <option value="$15000">$15,000</option>
+        <option value="$20000">$20,000</option>
+    </select>
+
+    <label>Link to Apply</label>
+    <input type="url" name="apply_link[]" placeholder="https://example.com/apply" required>
+
+    <button type="submit">Send Email</button>
+</form>
+
+<script>
+// Auto-generate unique Admission Number when admin types student name
+document.getElementById('fullname').addEventListener('input', generateAdmissionNumber);
+function generateAdmissionNumber() {
+    const admissionInput = document.getElementById('admission_number');
+    if (!admissionInput.value) {
+        const uniqueNum = Math.floor(100000 + Math.random() * 900000);
+        admissionInput.value = "PM" + uniqueNum;
+    }
+}
+
+const form = document.getElementById('scholarshipForm');
+const loader = document.getElementById('loader');
+const successPopup = document.getElementById('successPopup');
+
+form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    loader.style.display = 'block';
+
+    const formData = new FormData(form);
+
+    try {
+        const response = await fetch('send_mail.php', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.text();
+
+        loader.style.display = 'none';
+
+        if (result.toLowerCase().includes('success')) {
+            successPopup.style.display = 'block';
+            setTimeout(() => successPopup.style.display = 'none', 5000);
+            form.reset();
+        } else {
+            alert("⚠️ Something went wrong:\n" + result);
+        }
+    } catch (error) {
+        loader.style.display = 'none';
+        alert("Error sending request: " + error);
+    }
+});
+</script>
+
+</body>
+</html>
